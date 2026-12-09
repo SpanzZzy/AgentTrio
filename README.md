@@ -37,8 +37,6 @@ An AI-powered event planner where three specialised AI agents collaborate to pla
 
 ## 🧠 How It Works
 
-## 🧠 How It Works
-
 Three specialised agents collaborate through a structured workflow.
 
 | Agent | Responsibility |
