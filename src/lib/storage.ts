@@ -7,14 +7,20 @@ const MAX_SAVED_PLANS = 12;
 function isValidPlanShape(val: unknown): val is PlanResponse {
   if (!val || typeof val !== "object") return false;
   const obj = val as Record<string, unknown>;
-  return (
-    typeof obj.id === "string" &&
-    typeof obj.input === "object" &&
-    obj.input !== null &&
-    typeof obj.plan === "object" &&
-    obj.plan !== null &&
-    typeof obj.review === "object" &&
-    obj.review !== null
+  if (typeof obj.id !== "string" || typeof obj.input !== "object" || obj.input === null) {
+    return false;
+  }
+  const plan = obj.plan as Record<string, unknown> | null | undefined;
+  const review = obj.review as Record<string, unknown> | null | undefined;
+  return Boolean(
+    plan &&
+      typeof plan === "object" &&
+      Array.isArray(plan.schedule) &&
+      Array.isArray(plan.checklist) &&
+      typeof plan.budget === "object" &&
+      plan.budget !== null &&
+      review &&
+      typeof review === "object"
   );
 }
 

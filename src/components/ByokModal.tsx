@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Eye, EyeOff, KeyRound, ShieldCheck, X } from "lucide-react";
 import { DEFAULT_BYOK_MODEL } from "@/lib/agents/prompts";
+import { useModalFocusTrap } from "@/lib/useModalFocusTrap";
 
 interface ByokModalProps {
   open: boolean;
@@ -26,29 +27,19 @@ export function ByokModal({
   const [model, setModel] = useState(currentModel || DEFAULT_BYOK_MODEL);
   const [error, setError] = useState("");
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useModalFocusTrap(open, dialogRef, inputRef, onClose);
 
   useEffect(() => {
     if (!open) return;
-    previousFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     queueMicrotask(() => {
       setModel(currentModel || DEFAULT_BYOK_MODEL);
       setError("");
       setKeyInput("");
       setShowKey(false);
-      inputRef.current?.focus();
     });
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      previousFocusRef.current?.focus();
-    };
-  }, [open, currentModel, onClose]);
+  }, [open, currentModel]);
 
   if (!open) return null;
 
@@ -77,6 +68,7 @@ export function ByokModal({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="byok-modal-title"

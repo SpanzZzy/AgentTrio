@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  if (rawText.length > MAX_BODY_BYTES) {
+  if (Buffer.byteLength(rawText, "utf8") > MAX_BODY_BYTES) {
     return NextResponse.json(
       { error: "Request payload exceeds maximum allowed size.", code: "PAYLOAD_TOO_LARGE" },
       { status: 413 }

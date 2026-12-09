@@ -32,6 +32,15 @@ export function Navbar({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
+
   const navLinks = [
     { label: "Product", href: "#problem" },
     { label: "How it works", href: "#how-it-works" },
@@ -172,6 +181,7 @@ export function Navbar({
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
+            aria-controls="mobile-nav"
             aria-label="Toggle navigation menu"
             className="rounded-lg border border-[var(--line)] p-2 text-[var(--ink)] hover:bg-[var(--surface)]"
           >
@@ -181,7 +191,7 @@ export function Navbar({
       </div>
 
       {mobileOpen && (
-        <div className="md:hidden border-t border-[var(--line)] bg-[var(--surface)] px-5 py-5">
+        <div id="mobile-nav" className="md:hidden border-t border-[var(--line)] bg-[var(--surface)] px-5 py-5">
           <div className="flex flex-col gap-3.5">
             {navLinks.map((link) => (
               <a

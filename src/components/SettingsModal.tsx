@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Settings, Trash2, X } from "lucide-react";
+import { useModalFocusTrap } from "@/lib/useModalFocusTrap";
 import { ProviderPreference, ThemePreference } from "@/lib/types";
 
 interface SettingsModalProps {
@@ -36,25 +37,14 @@ export function SettingsModal({
 }: SettingsModalProps) {
   const [confirmClear, setConfirmClear] = useState(false);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useModalFocusTrap(open, dialogRef, closeBtnRef, onClose);
 
   useEffect(() => {
     if (!open) return;
-    previousFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    queueMicrotask(() => {
-      setConfirmClear(false);
-      closeBtnRef.current?.focus();
-    });
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      previousFocusRef.current?.focus();
-    };
-  }, [open, onClose]);
+    queueMicrotask(() => setConfirmClear(false));
+  }, [open]);
 
   if (!open) return null;
 
@@ -67,6 +57,7 @@ export function SettingsModal({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-modal-title"

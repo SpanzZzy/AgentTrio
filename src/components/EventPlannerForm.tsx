@@ -397,10 +397,14 @@ export function EventPlannerForm({
                 setFieldErrors((prev) => ({ ...prev, customEventType: "" }));
               }}
               placeholder="e.g. Charity Gala, Product Launch, Alumni Reunion"
+              aria-invalid={Boolean(fieldErrors.customEventType)}
+              aria-describedby={fieldErrors.customEventType ? "err-customEventType" : undefined}
               className={`mt-2 ${inputBaseClass}`}
             />
             {fieldErrors.customEventType && (
-              <p className="mt-1.5 text-sm text-[var(--accent)]">{fieldErrors.customEventType}</p>
+              <p id="err-customEventType" role="alert" className="mt-1.5 text-sm text-[var(--accent)]">
+                {fieldErrors.customEventType}
+              </p>
             )}
           </div>
         )}
