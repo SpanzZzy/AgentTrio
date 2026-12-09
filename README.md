@@ -83,23 +83,76 @@ flowchart TD
 
 ## 📸 Screenshots
 
-| Dark Mode Hero & Collaboration Ring | Light Mode Hero |
-| :---: | :---: |
-| ![Dark Mode Hero](screenshots/01-hero-dark.png) | ![Light Mode Hero](screenshots/02-hero-light.png) |
+<table align="center">
+  <tr>
+    <td align="center" width="33%">
+      <img src="screenshots/01-hero-dark.png" alt="Dark Mode Hero" width="100%" /><br />
+      <sub><b>Dark Mode Hero &amp; Collaboration Ring</b></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="screenshots/02-hero-light.png" alt="Light Mode Hero" width="100%" /><br />
+      <sub><b>Warm Light Mode</b></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="screenshots/04-planner-form.png" alt="Event Planner Form" width="100%" /><br />
+      <sub><b>Event Planner Form</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="screenshots/08-dashboard-overview.png" alt="Dashboard Overview" width="100%" /><br />
+      <sub><b>Agent Review &amp; Overview</b></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="screenshots/09-dashboard-schedule.png" alt="Event Schedule" width="100%" /><br />
+      <sub><b>Chronological Schedule</b></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="screenshots/10-dashboard-budget.png" alt="Budget Breakdown" width="100%" /><br />
+      <sub><b>Budget &amp; Donut Chart</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="screenshots/11-dashboard-checklist.png" alt="Interactive Checklist" width="100%" /><br />
+      <sub><b>Interactive Checklist</b></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="screenshots/12-dashboard-review.png" alt="Devil's Advocate Risk Review" width="100%" /><br />
+      <sub><b>Devil's Advocate Risk Review</b></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="screenshots/13-saved-plans-and-cta.png" alt="Saved Plans" width="100%" /><br />
+      <sub><b>Saved Plans &amp; CTA</b></sub>
+    </td>
+  </tr>
+</table>
 
-| Event Plan Overview & Agent Status | Chronological Schedule |
-| :---: | :---: |
-| ![Dashboard Overview](screenshots/08-dashboard-overview.png) | ![Event Schedule](screenshots/09-dashboard-schedule.png) |
+<details>
+<summary>📱 View Modals, Legal Pages &amp; Responsive Previews</summary>
 
-| Budget Allocation & Donut Chart | Interactive Checklist & Review |
-| :---: | :---: |
-| ![Budget Breakdown](screenshots/10-dashboard-budget.png) | ![Checklist](screenshots/11-dashboard-checklist.png) |
+<table align="center">
+  <tr>
+    <td align="center" width="25%">
+      <img src="screenshots/05-byok-modal.png" alt="BYOK Modal" width="100%" /><br />
+      <sub><b>BYOK Key Modal</b></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="screenshots/06-settings-modal.png" alt="Settings Modal" width="100%" /><br />
+      <sub><b>Settings Modal</b></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="screenshots/14-privacy-page.png" alt="Privacy Policy" width="100%" /><br />
+      <sub><b>Privacy Policy</b></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="screenshots/17-mobile-hero.png" alt="Mobile Hero" width="140" /><br />
+      <sub><b>Mobile View (390px)</b></sub>
+    </td>
+  </tr>
+</table>
 
-| Devil's Advocate Risk Review | Mobile Responsive View |
-| :---: | :---: |
-| ![Risk Review](screenshots/12-dashboard-review.png) | ![Mobile Hero](screenshots/17-mobile-hero.png) |
-
-*(Additional captures for modals, `/privacy`, `/terms`, and tablet view are stored in [`screenshots/`](screenshots/).)*
+</details>
 
 ---
 
