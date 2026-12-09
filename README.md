@@ -83,47 +83,51 @@ flowchart TD
 
 ## 📸 Screenshots
 
+<p align="center">
+  <img src="screenshots/01-hero-dark.png" alt="Agent Trio Hero — Dark Mode" width="100%" />
+  <br />
+  <sub><b>Hero &amp; Agent Trio Collaboration Ring (Dark Mode)</b></sub>
+</p>
+
 <table align="center">
   <tr>
-    <td align="center" width="33%">
-      <img src="screenshots/01-hero-dark.png" alt="Dark Mode Hero" width="100%" /><br />
-      <sub><b>Dark Mode Hero &amp; Collaboration Ring</b></sub>
+    <td align="center" width="60%">
+      <img src="screenshots/08-dashboard-overview.png" alt="Dashboard Overview" width="100%" /><br />
+      <sub><b>Agent Review &amp; Event Plan Overview</b></sub>
     </td>
-    <td align="center" width="33%">
-      <img src="screenshots/02-hero-light.png" alt="Light Mode Hero" width="100%" /><br />
+    <td align="center" width="40%">
+      <img src="screenshots/02-hero-light.png" alt="Warm Light Mode" width="100%" /><br />
       <sub><b>Warm Light Mode</b></sub>
     </td>
-    <td align="center" width="33%">
-      <img src="screenshots/04-planner-form.png" alt="Event Planner Form" width="100%" /><br />
-      <sub><b>Event Planner Form</b></sub>
-    </td>
   </tr>
+</table>
+
+<table align="center">
   <tr>
-    <td align="center" width="33%">
-      <img src="screenshots/08-dashboard-overview.png" alt="Dashboard Overview" width="100%" /><br />
-      <sub><b>Agent Review &amp; Overview</b></sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="screenshots/09-dashboard-schedule.png" alt="Event Schedule" width="100%" /><br />
-      <sub><b>Chronological Schedule</b></sub>
-    </td>
-    <td align="center" width="33%">
+    <td align="center" width="38%">
       <img src="screenshots/10-dashboard-budget.png" alt="Budget Breakdown" width="100%" /><br />
       <sub><b>Budget &amp; Donut Chart</b></sub>
     </td>
-  </tr>
-  <tr>
-    <td align="center" width="33%">
+    <td align="center" width="31%">
+      <img src="screenshots/09-dashboard-schedule.png" alt="Event Schedule" width="100%" /><br />
+      <sub><b>Chronological Schedule</b></sub>
+    </td>
+    <td align="center" width="31%">
       <img src="screenshots/11-dashboard-checklist.png" alt="Interactive Checklist" width="100%" /><br />
       <sub><b>Interactive Checklist</b></sub>
     </td>
-    <td align="center" width="33%">
-      <img src="screenshots/12-dashboard-review.png" alt="Devil's Advocate Risk Review" width="100%" /><br />
-      <sub><b>Devil's Advocate Risk Review</b></sub>
-    </td>
-    <td align="center" width="33%">
+  </tr>
+</table>
+
+<table align="center">
+  <tr>
+    <td align="center" width="42%">
       <img src="screenshots/13-saved-plans-and-cta.png" alt="Saved Plans" width="100%" /><br />
       <sub><b>Saved Plans &amp; CTA</b></sub>
+    </td>
+    <td align="center" width="58%">
+      <img src="screenshots/12-dashboard-review.png" alt="Devil's Advocate Risk Review" width="100%" /><br />
+      <sub><b>Devil's Advocate Risk Review</b></sub>
     </td>
   </tr>
 </table>
