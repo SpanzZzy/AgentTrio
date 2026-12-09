@@ -215,6 +215,15 @@ export function AgentTrioApp() {
         });
         setActivePlan(result);
         setElapsedMs(result.elapsedMs ?? 0);
+        setSavedPlans((prev) => {
+          const next = [result, ...prev.filter((p) => p.id !== result.id)].slice(0, 12);
+          try {
+            localStorage.setItem(SAVED_PLANS_KEY, JSON.stringify(next));
+          } catch {
+            // Ignore
+          }
+          return next;
+        });
         try {
           localStorage.setItem(ACTIVE_PLAN_KEY, JSON.stringify(result));
         } catch {
@@ -267,6 +276,7 @@ export function AgentTrioApp() {
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
+      let receivedTerminalEvent = false;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -291,14 +301,25 @@ export function AgentTrioApp() {
               },
             }));
           } else if (event.type === "complete") {
+            receivedTerminalEvent = true;
             setActivePlan(event.data);
             setElapsedMs(event.data.elapsedMs ?? 0);
+            setSavedPlans((prev) => {
+              const next = [event.data, ...prev.filter((p) => p.id !== event.data.id)].slice(0, 12);
+              try {
+                localStorage.setItem(SAVED_PLANS_KEY, JSON.stringify(next));
+              } catch {
+                // Ignore
+              }
+              return next;
+            });
             try {
               localStorage.setItem(ACTIVE_PLAN_KEY, JSON.stringify(event.data));
             } catch {
               // Ignore
             }
           } else if (event.type === "error") {
+            receivedTerminalEvent = true;
             setServerError({
               message: event.error,
               code: event.code,
@@ -306,6 +327,15 @@ export function AgentTrioApp() {
             });
           }
         }
+      }
+
+      if (!receivedTerminalEvent) {
+        setServerError({
+          message:
+            "The AI stream ended before completing (the server may have timed out). Retry or use Demo Mode.",
+          code: "STREAM_INTERRUPTED",
+          canUseDemoFallback: true,
+        });
       }
     } catch {
       setServerError({
