@@ -1,54 +1,166 @@
-# Agent Trio — AI Event Planner
+# 🤖 Agent Trio
 
-**Three minds. One plan. Nothing overlooked.**
+### Three minds. One plan. Nothing overlooked.
 
-Agent Trio is a full-stack AI event planning web application built with Next.js (App Router), TypeScript, and Tailwind CSS. It coordinates three specialised AI agents to produce verified event schedules, mathematically consistent budgets, interactive checklists, and independent risk reviews:
+An AI-powered event planner where three specialised AI agents collaborate to plan, execute, and review events, turning basic requirements into structured, actionable event plans.
 
-1. **Mastermind:** Analyses event type, date, budget, and guest count; identifies assumptions; and produces a prioritized task breakdown.
-2. **Workhorse:** Turns tasks into a chronological schedule, capped budget breakdown, and phased checklist.
-3. **Devil's Advocate:** Audits timings, budget math, and missing logistics—triggering up to two revision rounds before approval.
+<p align="center">
+  <a href="https://agent-trio-gamma.vercel.app/"><strong>🌐 Live Demo</strong></a> ·
+  <a href="https://github.com/SpanzZzy/AgentTrio"><strong>💻 GitHub Repository</strong></a>
+</p>
 
----
-
-## Key Features
-
-- **Cosign-Inspired Dark & Light Themes:** Default dark mode (`#0F1012` / `#F2B880`) and matching warm light mode (`#F5F2EC` / `#A65E32`) with a zero-flash theme loader, system preference detection, and `localStorage` persistence.
-- **Three Execution Modes:**
-  - **Application-Managed NVIDIA AI:** Server-side `fetch()` to `https://integrate.api.nvidia.com/v1/chat/completions` (`nvidia/nemotron-3.5-lightning-30b-a3b` by default), keeping `NVIDIA_API_KEY` strictly on the server.
-  - **Personal API Key (BYOK):** Browser-only modal ("Use your own API key"). Keeps your key in session memory only, never stores it in browser storage, and never sends it to the Agent Trio backend. *(Note: Direct browser requests require NVIDIA to permit CORS; if blocked by browser CORS, Agent Trio reports the block honestly without proxying your key.)*
-  - **Demo Mode:** Deterministic local 3-agent orchestration with fallback JSON templates when no API key is configured.
-- **Hybrid Validation:** Deterministic audits enforce non-overlapping chronological schedules, `totalAllocated <= totalBudget`, and honest warnings when per-guest budgets are tight.
-- **Real-Time Progress & Elapsed Timer:** Application-level SSE updates with a live elapsed-time counter.
-- **Settings, Privacy & Terms:** Lightweight Settings modal plus dedicated `/privacy` and `/terms` pages.
+<p align="center">
+  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js" /></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" /></a>
+  <a href="https://tailwindcss.com/"><img src="https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" /></a>
+  <a href="https://build.nvidia.com/"><img src="https://img.shields.io/badge/NVIDIA_AI-76B900?style=for-the-badge&logo=nvidia&logoColor=white" alt="NVIDIA AI" /></a>
+  <a href="https://vercel.com/"><img src="https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Vercel" /></a>
+  <a href="https://zod.dev/"><img src="https://img.shields.io/badge/Zod-3E67B1?style=for-the-badge&logo=zod&logoColor=white" alt="Zod" /></a>
+</p>
 
 ---
 
-## Getting Started
+## 🗺️ Project Navigation
+
+| Section | Explore |
+|:---|:---|
+| [🧠 How It Works](#-how-it-works) | Three-agent architecture |
+| [✨ Features](#-features) | Application capabilities |
+| [🛠️ Tech Stack](#️-tech-stack) | Technologies and tools |
+| [⚡ Getting Started](#-getting-started) | Installation and setup |
+| [🔒 Privacy](#-privacy) | Data and API key handling |
+
+## 🧠 How It Works
+
+Three specialised agents collaborate through a structured workflow.
+
+| Agent | Responsibility |
+|:---|:---|
+| 🧠 **Mastermind** | Analyses event requirements and creates a prioritised task plan. |
+| ⚙️ **Workhorse** | Generates schedules, budget allocations, and preparation checklists. |
+| 🔍 **Devil's Advocate** | Reviews the plan, identifies mistakes, and requests corrections. |
+
+### Agent Workflow
+
+```mermaid
+flowchart TD
+    A([Event Details]) --> B["🧠 Mastermind"]
+    B --> C["Task Breakdown"]
+    C --> D["⚙️ Workhorse"]
+    D --> E["Schedule + Budget + Checklist"]
+    E --> F["🔍 Devil's Advocate"]
+    F --> G{Issues Found?}
+    G -->|Yes| H["Revise Plan"]
+    H --> D
+    G -->|No| I([✅ Final Event Plan])
+```
+
+**Plan → Execute → Review → Improve**
+
+## ✨ Features
+
+- 🤖 **Multi-Agent Collaboration:** Three AI agents with distinct responsibilities.
+- 📅 **Smart Scheduling:** Generate structured event timelines and activity durations.
+- 💰 **Budget Planning:** Category-wise allocations with deterministic validation.
+- ✅ **Interactive Checklists:** Track tasks, priorities, deadlines, and progress.
+- 🔍 **Risk Analysis:** Identify scheduling conflicts, budget constraints, and missing arrangements.
+- ⚡ **Live Progress:** Follow agent activity through Server-Sent Events (SSE).
+- 🔄 **Demo Mode:** Five event-specific fallback JSON templates.
+- 🔑 **NVIDIA AI & BYOK:** Application-managed AI or your own NVIDIA API key.
+- 🌗 **Dark & Light Themes:** Responsive themes with persistent preferences.
+- 💾 **Local Persistence:** Save plans in browser storage, with export and print support.
+
+## 🛠️ Tech Stack
+
+<p align="center">
+  <a href="https://nextjs.org/" title="Next.js"><img src="https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js" /></a>
+  <a href="https://www.typescriptlang.org/" title="TypeScript"><img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" /></a>
+  <a href="https://tailwindcss.com/" title="Tailwind CSS"><img src="https://img.shields.io/badge/Tailwind-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" /></a>
+  <a href="https://build.nvidia.com/" title="NVIDIA AI"><img src="https://img.shields.io/badge/NVIDIA_AI-76B900?style=for-the-badge&logo=nvidia&logoColor=white" alt="NVIDIA AI" /></a>
+  <a href="https://zod.dev/" title="Zod"><img src="https://img.shields.io/badge/Zod-3E67B1?style=for-the-badge&logo=zod&logoColor=white" alt="Zod" /></a>
+  <a href="https://vercel.com/" title="Vercel"><img src="https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Vercel" /></a>
+</p>
+
+| Technology | Purpose |
+|:---|:---|
+| [Next.js](https://nextjs.org/docs) | Application framework and API routes |
+| [TypeScript](https://www.typescriptlang.org/docs/) | Type-safe application logic |
+| [Tailwind CSS](https://tailwindcss.com/docs) | Responsive styling |
+| [NVIDIA Nemotron](https://build.nvidia.com/nvidia/nemotron-3.5-lightning-30b-a3b) | AI-powered agent execution |
+| [Zod](https://zod.dev/) | Input and output validation |
+| [REST API](https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview) | Backend communication |
+| [Server-Sent Events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events) | Real-time progress updates |
+| [localStorage](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage) | Local plan persistence |
+| [Vercel](https://vercel.com/docs) | Deployment |
+
+## ⚡ Getting Started
+
+**Prerequisites:** Node.js, npm, and an optional NVIDIA API key.
+
+Clone the repository:
+
+```bash
+git clone https://github.com/SpanzZzy/AgentTrio.git
+cd AgentTrio
+```
+
+Install dependencies:
 
 ```bash
 npm install
+```
+
+Create your environment file:
+
+```bash
 cp .env.example .env.local
 ```
 
-Optionally configure `.env.local` for server-side NVIDIA AI:
+Configure NVIDIA AI in `.env.local`:
 
 ```env
-NVIDIA_API_KEY=your_nvidia_api_key_here
+NVIDIA_API_KEY=your_nvidia_api_key
 NVIDIA_MODEL=nvidia/nemotron-3.5-lightning-30b-a3b
 ```
 
-Run the development server:
+Start the development server:
 
 ```bash
 npm run dev
 ```
 
+Open **http://localhost:3000**
+
+<details>
+<summary>📦 Available Commands</summary>
+
+| Command | Description |
+|:---|:---|
+| `npm run dev` | Start development server |
+| `npm run build` | Create production build |
+| `npm run start` | Start production server |
+| `npm run lint` | Run ESLint checks |
+| `npm test` | Run automated tests |
+
+</details>
+
+**No API key?** Demo Mode allows you to explore event planning using local fallback templates.
+
+## 🔒 Privacy
+
+- Application-managed API credentials remain server-side.
+- Personal API keys are kept in browser memory and sent directly to NVIDIA.
+- Saved plans and checklist progress use local browser storage.
+- AI requests are subject to NVIDIA's data-handling policies.
+
+Read the [Privacy Policy](https://agent-trio-gamma.vercel.app/privacy) and [Terms of Use](https://agent-trio-gamma.vercel.app/terms).
+
 ---
 
-## Scripts
-
-- `npm run dev` — Start development server
-- `npm run build` — Production build
-- `npm run start` — Production server
-- `npm run lint` — ESLint checks
-- `npm test` — Automated unit, template, security & BYOK tests
+<p align="center">
+  <b>Built with curiosity and AI-assisted development. 💡</b>
+  <br />
+  Three agents. One smarter way to plan.
+  <br /><br />
+  <a href="https://agent-trio-gamma.vercel.app/"><strong>Try Agent Trio →</strong></a>
+</p>
