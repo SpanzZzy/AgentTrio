@@ -15,6 +15,8 @@ import {
   persistActivePlan,
   persistSavedPlans,
 } from "../../storage";
+import { buildPlanMarkdown } from "../../exportPlan";
+import { streamPlanFromServer } from "../../sseClient";
 import { z } from "zod";
 
 const futureDate = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
@@ -444,6 +446,143 @@ describe("Saved plans localStorage helpers", () => {
     } finally {
       (globalThis as Record<string, unknown>).window = origWindow;
       (globalThis as Record<string, unknown>).localStorage = origStorage;
+    }
+  });
+});
+
+describe("Markdown export (buildPlanMarkdown)", () => {
+  it("formats schedule, budget, checklist completion, and review findings", async () => {
+    const plan = await runAgentTrio(
+      {
+        eventType: "Workshop",
+        eventDate: futureDate,
+        totalBudget: 25000,
+        currency: "INR",
+        guestCount: 40,
+        eventName: "AI Design Sprint",
+      },
+      { forceDemo: true }
+    );
+    plan.plan.checklist[0].completed = true;
+    const md = buildPlanMarkdown(plan);
+
+    assert.ok(md.includes("# AI Design Sprint"));
+    assert.ok(md.includes("## Schedule"));
+    assert.ok(md.includes("## Budget Breakdown"));
+    assert.ok(md.includes(`## Preparation Checklist (1/${plan.plan.checklist.length})`));
+    assert.ok(md.includes("[x]"));
+    assert.ok(md.includes("## Risk Review (Devil's Advocate)"));
+  });
+});
+
+describe("SSE client streaming (streamPlanFromServer)", () => {
+  it("parses split SSE chunks and flushes trailing buffer on completion", async () => {
+    const demoPlan = await runAgentTrio(
+      {
+        eventType: "Meetup",
+        eventDate: futureDate,
+        totalBudget: 15000,
+        currency: "INR",
+        guestCount: 35,
+      },
+      { forceDemo: true }
+    );
+
+    const origFetch = globalThis.fetch;
+    const encoder = new TextEncoder();
+    const part1 =
+      'data: {"type":"agent_update","agent":"mastermind","status":"Analysing","message":"Planning"}\n\ndata: {"type":"comp';
+    const part2 = `lete","data":${JSON.stringify(demoPlan)}}`; // intentionally no trailing \n\n to test buffer flush
+
+    globalThis.fetch = (async () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(encoder.encode(part1));
+            controller.enqueue(encoder.encode(part2));
+            controller.close();
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "text/event-stream" } }
+      )) as typeof fetch;
+
+    try {
+      const updates: string[] = [];
+      let completedId = "";
+      let streamError = "";
+
+      await streamPlanFromServer(
+        demoPlan.input,
+        { forceDemo: true, signal: new AbortController().signal },
+        {
+          onAgentUpdate: (ev) => updates.push(`${ev.agent}:${ev.status}`),
+          onComplete: (data) => {
+            completedId = data.id;
+          },
+          onError: (err) => {
+            streamError = err.code;
+          },
+        }
+      );
+
+      assert.deepEqual(updates, ["mastermind:Analysing"]);
+      assert.equal(completedId, demoPlan.id);
+      assert.equal(streamError, "");
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+
+  it("reports STREAM_INTERRUPTED when the SSE stream closes before terminal event", async () => {
+    const demoInput = {
+      eventType: "Meetup" as const,
+      eventDate: futureDate,
+      totalBudget: 15000,
+      currency: "INR" as const,
+      guestCount: 35,
+    };
+
+    const origFetch = globalThis.fetch;
+    const encoder = new TextEncoder();
+
+    globalThis.fetch = (async () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(
+              encoder.encode(
+                'data: {"type":"agent_update","agent":"workhorse","status":"Executing","message":"Running"}\n\n'
+              )
+            );
+            controller.close();
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "text/event-stream" } }
+      )) as typeof fetch;
+
+    try {
+      let errorCode = "";
+      let canFallback = false;
+
+      await streamPlanFromServer(
+        demoInput,
+        { forceDemo: true, signal: new AbortController().signal },
+        {
+          onAgentUpdate: () => {},
+          onComplete: () => {
+            assert.fail("Should not call onComplete on truncated stream");
+          },
+          onError: (err) => {
+            errorCode = err.code;
+            canFallback = err.canUseDemoFallback;
+          },
+        }
+      );
+
+      assert.equal(errorCode, "STREAM_INTERRUPTED");
+      assert.equal(canFallback, true);
+    } finally {
+      globalThis.fetch = origFetch;
     }
   });
 });
