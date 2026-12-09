@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { runAgentTrioBYOK } from "@/lib/agents/byok";
 import { DEFAULT_BYOK_MODEL, sanitizeSecrets } from "@/lib/agents/prompts";
+import { streamPlanFromServer } from "@/lib/sseClient";
 import {
   clearAllStoredPlans,
   loadActivePlan,
@@ -20,7 +21,6 @@ import {
   AgentName,
   CURRENCIES,
   EventInput,
-  OrchestratorStreamEvent,
   PlanResponse,
   ProviderPreference,
   ThemePreference,
@@ -242,49 +242,11 @@ export function AgentTrioApp() {
     abortRef.current = controller;
 
     try {
-      const res = await fetch("/api/plan?stream=true", {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "text/event-stream",
-        },
-        body: JSON.stringify({
-          ...input,
-          forceDemo: useDemo,
-        }),
-      });
-
-      if (!res.ok || !res.body) {
-        const errJson = await res.json().catch(() => ({}));
-        setServerError({
-          message: errJson.error || `Request failed (${res.status}).`,
-          code: errJson.code,
-          canUseDemoFallback: errJson.canUseDemoFallback ?? true,
-        });
-        setIsRunning(false);
-        return;
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      let receivedTerminalEvent = false;
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-
-        const chunks = buffer.split("\n\n");
-        buffer = chunks.pop() ?? "";
-
-        for (const chunk of chunks) {
-          const dataLine = chunk.split("\n").find((line) => line.startsWith("data: "));
-          if (!dataLine) continue;
-
-          const event = JSON.parse(dataLine.slice(6)) as OrchestratorStreamEvent;
-          if (event.type === "agent_update") {
+      await streamPlanFromServer(
+        input,
+        { forceDemo: useDemo, signal: controller.signal },
+        {
+          onAgentUpdate: (event) => {
             setAgents((prev) => ({
               ...prev,
               [event.agent]: {
@@ -293,28 +255,11 @@ export function AgentTrioApp() {
                 round: event.round,
               },
             }));
-          } else if (event.type === "complete") {
-            receivedTerminalEvent = true;
-            recordCompletedPlan(event.data);
-          } else if (event.type === "error") {
-            receivedTerminalEvent = true;
-            setServerError({
-              message: event.error,
-              code: event.code,
-              canUseDemoFallback: event.canUseDemoFallback,
-            });
-          }
+          },
+          onComplete: (data) => recordCompletedPlan(data),
+          onError: (err) => setServerError(err),
         }
-      }
-
-      if (!receivedTerminalEvent) {
-        setServerError({
-          message:
-            "The AI stream ended before completing (the server may have timed out). Retry or use Demo Mode.",
-          code: "STREAM_INTERRUPTED",
-          canUseDemoFallback: true,
-        });
-      }
+      );
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") return;
       setServerError({
