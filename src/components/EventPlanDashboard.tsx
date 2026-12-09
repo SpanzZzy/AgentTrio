@@ -66,8 +66,8 @@ export function EventPlanDashboard({
     planData.mode === "byok"
       ? `USING YOUR NVIDIA KEY · ${planData.modelName || "nvidia"}`
       : planData.mode === "ai"
-      ? `App NVIDIA AI · ${planData.modelName || "nemotron-3.5-lightning-30b-a3b"}`
-      : "Demo Mode";
+        ? `App NVIDIA AI · ${planData.modelName || "nemotron-3.5-lightning-30b-a3b"}`
+        : "Demo Mode";
 
   const handleExportMarkdown = () => {
     const lines: string[] = [
@@ -219,11 +219,10 @@ export function EventPlanDashboard({
               <button
                 type="button"
                 onClick={onSavePlan}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-opacity ${
-                  isSaved
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-opacity ${isSaved
                     ? "border border-[var(--accent)] bg-[var(--ground)] text-[var(--accent)]"
                     : "bg-[var(--accent)] text-[var(--on-accent)] hover:opacity-90"
-                }`}
+                  }`}
               >
                 {isSaved ? (
                   <>
@@ -274,20 +273,34 @@ export function EventPlanDashboard({
             aria-label="Event plan sections"
             className="no-print mt-6 flex gap-2 overflow-x-auto border-t border-[var(--line)] pt-5"
           >
-            {tabs.map((tab) => {
+            {tabs.map((tab, idx) => {
               const active = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
+                  id={`tab-${tab.id}`}
                   role="tab"
                   aria-selected={active}
+                  aria-controls={`panel-${tab.id}`}
+                  tabIndex={active ? 0 : -1}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-                    active
+                  onKeyDown={(e) => {
+                    let nextIdx = idx;
+                    if (e.key === "ArrowRight") nextIdx = (idx + 1) % tabs.length;
+                    else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + tabs.length) % tabs.length;
+                    else if (e.key === "Home") nextIdx = 0;
+                    else if (e.key === "End") nextIdx = tabs.length - 1;
+                    else return;
+                    e.preventDefault();
+                    const nextTab = tabs[nextIdx];
+                    setActiveTab(nextTab.id);
+                    document.getElementById(`tab-${nextTab.id}`)?.focus();
+                  }}
+                  className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors ${active
                       ? "bg-[var(--accent)] text-[var(--on-accent)]"
                       : "border border-[var(--line)] bg-[var(--ground)] text-[var(--muted)] hover:text-[var(--ink)]"
-                  }`}
+                    }`}
                 >
                   {tab.label}
                 </button>
@@ -297,7 +310,13 @@ export function EventPlanDashboard({
         </div>
 
         {/* Tab Content */}
-        <div className="p-6 sm:p-8">
+        <div
+          role="tabpanel"
+          id={`panel-${activeTab}`}
+          aria-labelledby={`tab-${activeTab}`}
+          tabIndex={0}
+          className="p-6 sm:p-8 focus:outline-none"
+        >
           {/* OVERVIEW */}
           {activeTab === "overview" && (
             <div className="space-y-6">
@@ -388,11 +407,10 @@ export function EventPlanDashboard({
                     ].map((chk) => (
                       <div
                         key={chk.label}
-                        className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-medium ${
-                          chk.ok
+                        className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-medium ${chk.ok
                             ? "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"
                             : "border-[var(--accent)] bg-[var(--surface)] text-[var(--accent)]"
-                        }`}
+                          }`}
                       >
                         {chk.ok ? (
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--accent)]" />
@@ -513,11 +531,10 @@ export function EventPlanDashboard({
                             type="button"
                             onClick={() => onToggleBudgetStatus(cat.id)}
                             title="Click to toggle Estimated / Confirmed"
-                            className={`rounded-full px-3 py-0.5 font-mono text-xs transition-colors ${
-                              cat.status === "Confirmed"
+                            className={`rounded-full px-3 py-0.5 font-mono text-xs transition-colors ${cat.status === "Confirmed"
                                 ? "bg-[var(--accent)] text-[var(--on-accent)]"
                                 : "border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--ink)]"
-                            }`}
+                              }`}
                           >
                             {cat.status}
                           </button>
@@ -607,11 +624,10 @@ export function EventPlanDashboard({
                       {items.map((item) => (
                         <label
                           key={item.id}
-                          className={`flex cursor-pointer items-start gap-3.5 rounded-[20px] border p-4 transition-colors ${
-                            item.completed
+                          className={`flex cursor-pointer items-start gap-3.5 rounded-[20px] border p-4 transition-colors ${item.completed
                               ? "border-[var(--accent)]/40 bg-[var(--ground)]/60"
                               : "border-[var(--line)] bg-[var(--ground)] hover:border-[var(--accent)]/60"
-                          }`}
+                            }`}
                         >
                           <input
                             type="checkbox"
@@ -622,21 +638,19 @@ export function EventPlanDashboard({
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span
-                                className={`text-sm font-medium ${
-                                  item.completed
+                                className={`text-sm font-medium ${item.completed
                                     ? "line-through text-[var(--muted)]"
                                     : "text-[var(--ink)]"
-                                }`}
+                                  }`}
                               >
                                 {item.title}
                               </span>
                               <div className="flex flex-wrap items-center gap-2">
                                 <span
-                                  className={`rounded-full px-2.5 py-0.5 font-mono text-xs ${
-                                    item.priority === "High"
+                                  className={`rounded-full px-2.5 py-0.5 font-mono text-xs ${item.priority === "High"
                                       ? "bg-[var(--accent)] text-[var(--on-accent)]"
                                       : "border border-[var(--line)] text-[var(--muted)]"
-                                  }`}
+                                    }`}
                                 >
                                   {item.priority}
                                 </span>
@@ -678,11 +692,10 @@ export function EventPlanDashboard({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span
-                          className={`rounded-full px-3 py-0.5 font-mono text-xs ${
-                            finding.severity === "High"
+                          className={`rounded-full px-3 py-0.5 font-mono text-xs ${finding.severity === "High"
                               ? "bg-[var(--accent)] text-[var(--on-accent)]"
                               : "border border-[var(--line)] text-[var(--ink)]"
-                          }`}
+                            }`}
                         >
                           {finding.severity} Severity
                         </span>
@@ -692,11 +705,10 @@ export function EventPlanDashboard({
                       </div>
 
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-mono text-xs ${
-                          finding.resolved
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-mono text-xs ${finding.resolved
                             ? "border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"
                             : "border border-[var(--accent)] bg-[var(--surface)] text-[var(--accent)]"
-                        }`}
+                          }`}
                       >
                         {finding.resolved ? (
                           <>

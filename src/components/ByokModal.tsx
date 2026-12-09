@@ -26,9 +26,12 @@ export function ByokModal({
   const [model, setModel] = useState(currentModel || DEFAULT_BYOK_MODEL);
   const [error, setError] = useState("");
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     queueMicrotask(() => {
       setModel(currentModel || DEFAULT_BYOK_MODEL);
       setError("");
@@ -41,7 +44,10 @@ export function ByokModal({
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      previousFocusRef.current?.focus();
+    };
   }, [open, currentModel, onClose]);
 
   if (!open) return null;

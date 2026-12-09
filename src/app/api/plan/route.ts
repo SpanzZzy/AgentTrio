@@ -3,6 +3,8 @@ import { getNvidiaModelName, isNvidiaConfigured } from "@/lib/agents/nvidia";
 import { classifyOrchestratorError, runAgentTrio } from "@/lib/agents/orchestrator";
 import { validateEventInput } from "@/lib/agents/validators";
 
+const MAX_BODY_BYTES = 16_384;
+
 export async function GET() {
   return NextResponse.json({
     aiConfigured: isNvidiaConfigured(),
@@ -11,9 +13,26 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  let rawText: string;
+  try {
+    rawText = await req.text();
+  } catch {
+    return NextResponse.json(
+      { error: "Unable to read request body.", code: "INVALID_BODY" },
+      { status: 400 }
+    );
+  }
+
+  if (rawText.length > MAX_BODY_BYTES) {
+    return NextResponse.json(
+      { error: "Request payload exceeds maximum allowed size.", code: "PAYLOAD_TOO_LARGE" },
+      { status: 413 }
+    );
+  }
+
   let body: unknown;
   try {
-    body = await req.json();
+    body = JSON.parse(rawText);
   } catch {
     return NextResponse.json(
       { error: "Invalid JSON request body.", code: "INVALID_JSON" },
@@ -21,7 +40,22 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const rawRecord = typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {};
+  const rawRecord =
+    typeof body === "object" && body !== null && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : {};
+
+  // Security guard: BYOK keys must never be transmitted to the Agent Trio backend
+  if ("apiKey" in rawRecord || "nvidiaApiKey" in rawRecord) {
+    return NextResponse.json(
+      {
+        error: "Personal API keys must never be sent to the Agent Trio backend.",
+        code: "BYOK_KEY_REJECTED",
+      },
+      { status: 400 }
+    );
+  }
+
   const forceDemo =
     rawRecord.forceDemo === true || req.nextUrl.searchParams.get("demo") === "true";
 
@@ -58,7 +92,6 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Server-Sent Events (SSE) real-time stream
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {

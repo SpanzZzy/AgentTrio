@@ -293,11 +293,14 @@ export function EventPlannerForm({
                   setFieldErrors((prev) => ({ ...prev, eventDate: "" }));
                 }}
                 aria-invalid={Boolean(fieldErrors.eventDate)}
+                aria-describedby={fieldErrors.eventDate ? "err-eventDate" : undefined}
                 className={`${inputBaseClass} pl-10`}
               />
             </div>
             {fieldErrors.eventDate && (
-              <p className="mt-1.5 text-sm text-[var(--accent)]">{fieldErrors.eventDate}</p>
+              <p id="err-eventDate" role="alert" className="mt-1.5 text-sm text-[var(--accent)]">
+                {fieldErrors.eventDate}
+              </p>
             )}
           </div>
 
@@ -335,12 +338,15 @@ export function EventPlannerForm({
                   }}
                   placeholder="50000"
                   aria-invalid={Boolean(fieldErrors.totalBudget)}
+                  aria-describedby={fieldErrors.totalBudget ? "err-totalBudget" : undefined}
                   className="w-full rounded-r-xl bg-transparent py-2.5 pl-9 pr-3 text-sm text-[var(--ink)] focus:outline-none"
                 />
               </div>
             </div>
             {fieldErrors.totalBudget && (
-              <p className="mt-1.5 text-sm text-[var(--accent)]">{fieldErrors.totalBudget}</p>
+              <p id="err-totalBudget" role="alert" className="mt-1.5 text-sm text-[var(--accent)]">
+                {fieldErrors.totalBudget}
+              </p>
             )}
           </div>
 
@@ -364,11 +370,14 @@ export function EventPlannerForm({
                 }}
                 placeholder="200"
                 aria-invalid={Boolean(fieldErrors.guestCount)}
+                aria-describedby={fieldErrors.guestCount ? "err-guestCount" : undefined}
                 className={`${inputBaseClass} pl-10`}
               />
             </div>
             {fieldErrors.guestCount && (
-              <p className="mt-1.5 text-sm text-[var(--accent)]">{fieldErrors.guestCount}</p>
+              <p id="err-guestCount" role="alert" className="mt-1.5 text-sm text-[var(--accent)]">
+                {fieldErrors.guestCount}
+              </p>
             )}
           </div>
         </div>

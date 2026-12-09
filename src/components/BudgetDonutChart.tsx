@@ -114,8 +114,11 @@ export function BudgetDonutChart({
         {segments.map((seg) => (
           <li
             key={seg.cat.id}
+            tabIndex={0}
             onMouseEnter={() => setHoveredIdx(seg.idx)}
             onMouseLeave={() => setHoveredIdx(null)}
+            onFocus={() => setHoveredIdx(seg.idx)}
+            onBlur={() => setHoveredIdx(null)}
             className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm transition-colors ${
               hoveredIdx === seg.idx ? "bg-[var(--surface)]" : "hover:bg-[var(--surface)]/70"
             }`}

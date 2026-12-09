@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Settings, Trash2, X } from "lucide-react";
 import { ProviderPreference, ThemePreference } from "@/lib/types";
@@ -35,15 +35,25 @@ export function SettingsModal({
   onClose,
 }: SettingsModalProps) {
   const [confirmClear, setConfirmClear] = useState(false);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    queueMicrotask(() => setConfirmClear(false));
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    queueMicrotask(() => {
+      setConfirmClear(false);
+      closeBtnRef.current?.focus();
+    });
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      previousFocusRef.current?.focus();
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -70,6 +80,7 @@ export function SettingsModal({
             </h2>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="Close settings"
@@ -90,11 +101,10 @@ export function SettingsModal({
                   type="button"
                   onClick={() => onChangeTheme(opt)}
                   aria-pressed={themePref === opt}
-                  className={`rounded-xl border px-3 py-2 text-sm font-medium capitalize transition-colors ${
-                    themePref === opt
+                  className={`rounded-xl border px-3 py-2 text-sm font-medium capitalize transition-colors ${themePref === opt
                       ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]"
                       : "border-[var(--line)] bg-[var(--ground)] text-[var(--ink)] hover:border-[var(--line-strong)]"
-                  }`}
+                    }`}
                 >
                   {opt}
                 </button>
@@ -113,8 +123,8 @@ export function SettingsModal({
                   desc: byokActive
                     ? "Currently using your in-memory BYOK key."
                     : appAiConfigured
-                    ? "Uses application-managed NVIDIA AI, with Demo Mode fallback."
-                    : "Uses Demo Mode locally (server key not configured).",
+                      ? "Uses application-managed NVIDIA AI, with Demo Mode fallback."
+                      : "Uses Demo Mode locally (server key not configured).",
                 },
                 {
                   id: "app" as const,
@@ -139,11 +149,10 @@ export function SettingsModal({
               ].map((modeOpt) => (
                 <label
                   key={modeOpt.id}
-                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-sm transition-colors ${
-                    providerPref === modeOpt.id
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-sm transition-colors ${providerPref === modeOpt.id
                       ? "border-[var(--accent)] bg-[var(--ground)]"
                       : "border-[var(--line)] bg-[var(--ground)]/60 hover:border-[var(--line-strong)]"
-                  } ${modeOpt.disabled ? "opacity-50 cursor-not-allowed" : ""}`}
+                    } ${modeOpt.disabled ? "opacity-50 cursor-not-allowed" : ""}`}
                 >
                   <input
                     type="radio"

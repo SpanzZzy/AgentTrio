@@ -5,6 +5,13 @@ import Link from "next/link";
 import { runAgentTrioBYOK } from "@/lib/agents/byok";
 import { DEFAULT_BYOK_MODEL, sanitizeSecrets } from "@/lib/agents/prompts";
 import {
+  clearAllStoredPlans,
+  loadActivePlan,
+  loadSavedPlans,
+  persistActivePlan,
+  persistSavedPlans,
+} from "@/lib/storage";
+import {
   applyThemePreference,
   getStoredThemePreference,
   resolveTheme,
@@ -27,9 +34,6 @@ import { Navbar } from "./Navbar";
 import { ProblemAndHowItWorks } from "./ProblemAndHowItWorks";
 import { SavedPlansSection } from "./SavedPlansSection";
 import { SettingsModal } from "./SettingsModal";
-
-const ACTIVE_PLAN_KEY = "agent-trio-active-plan-v1";
-const SAVED_PLANS_KEY = "agent-trio-saved-plans-v1";
 
 const INITIAL_AGENTS: Record<AgentName, AgentCardState> = {
   Mastermind: {
@@ -71,6 +75,7 @@ export function AgentTrioApp() {
   } | null>(null);
 
   const executionRef = useRef<HTMLDivElement | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   // Hydrate theme + saved plans + server status on mount
   useEffect(() => {
@@ -79,37 +84,28 @@ export function AgentTrioApp() {
       setThemePref(storedTheme);
       setResolvedTheme(resolveTheme(storedTheme));
 
-      try {
-        const savedRaw = localStorage.getItem(SAVED_PLANS_KEY);
-        if (savedRaw) {
-          const parsed = JSON.parse(savedRaw) as PlanResponse[];
-          if (Array.isArray(parsed)) setSavedPlans(parsed);
-        }
-        const activeRaw = localStorage.getItem(ACTIVE_PLAN_KEY);
-        if (activeRaw) {
-          const parsedActive = JSON.parse(activeRaw) as PlanResponse;
-          if (parsedActive?.id) {
-            setActivePlan(parsedActive);
-            setElapsedMs(parsedActive.elapsedMs ?? 0);
-            setAgents({
-              Mastermind: {
-                status: "Completed",
-                message: "Task breakdown and assumptions completed.",
-              },
-              Workhorse: {
-                status: "Completed",
-                message: "Schedule, budget, and checklist generated.",
-              },
-              DevilsAdvocate: {
-                status: "Approved",
-                message: parsedActive.review.summary,
-                round: parsedActive.revisionRounds,
-              },
-            });
-          }
-        }
-      } catch {
-        // Ignore corrupted localStorage
+      const saved = loadSavedPlans();
+      if (saved.length > 0) setSavedPlans(saved);
+
+      const parsedActive = loadActivePlan();
+      if (parsedActive) {
+        setActivePlan(parsedActive);
+        setElapsedMs(parsedActive.elapsedMs ?? 0);
+        setAgents({
+          Mastermind: {
+            status: "Completed",
+            message: "Task breakdown and assumptions completed.",
+          },
+          Workhorse: {
+            status: "Completed",
+            message: "Schedule, budget, and checklist generated.",
+          },
+          DevilsAdvocate: {
+            status: "Approved",
+            message: parsedActive.review.summary,
+            round: parsedActive.revisionRounds,
+          },
+        });
       }
     });
 
@@ -119,6 +115,10 @@ export function AgentTrioApp() {
         setAppAiConfigured(Boolean(data.aiConfigured));
       })
       .catch(() => setAppAiConfigured(false));
+
+    return () => {
+      abortRef.current?.abort();
+    };
   }, []);
 
   // Follow system theme changes when preference is "system"
@@ -154,23 +154,26 @@ export function AgentTrioApp() {
     setActivePlan((prev) => {
       if (!prev) return prev;
       const next = updater(prev);
-      try {
-        localStorage.setItem(ACTIVE_PLAN_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore quota errors
-      }
+      persistActivePlan(next);
       setSavedPlans((prevSaved) => {
         const idx = prevSaved.findIndex((p) => p.id === next.id);
         if (idx === -1) return prevSaved;
         const copy = [...prevSaved];
         copy[idx] = next;
-        try {
-          localStorage.setItem(SAVED_PLANS_KEY, JSON.stringify(copy));
-        } catch {
-          // Ignore
-        }
+        persistSavedPlans(copy);
         return copy;
       });
+      return next;
+    });
+  };
+
+  const recordCompletedPlan = (completedPlan: PlanResponse) => {
+    setActivePlan(completedPlan);
+    setElapsedMs(completedPlan.elapsedMs ?? 0);
+    persistActivePlan(completedPlan);
+    setSavedPlans((prev) => {
+      const next = [completedPlan, ...prev.filter((p) => p.id !== completedPlan.id)];
+      persistSavedPlans(next);
       return next;
     });
   };
@@ -213,22 +216,7 @@ export function AgentTrioApp() {
             }
           },
         });
-        setActivePlan(result);
-        setElapsedMs(result.elapsedMs ?? 0);
-        setSavedPlans((prev) => {
-          const next = [result, ...prev.filter((p) => p.id !== result.id)].slice(0, 12);
-          try {
-            localStorage.setItem(SAVED_PLANS_KEY, JSON.stringify(next));
-          } catch {
-            // Ignore
-          }
-          return next;
-        });
-        try {
-          localStorage.setItem(ACTIVE_PLAN_KEY, JSON.stringify(result));
-        } catch {
-          // Ignore
-        }
+        recordCompletedPlan(result);
       } catch (err: unknown) {
         const code =
           err && typeof err === "object" && "code" in err
@@ -249,9 +237,14 @@ export function AgentTrioApp() {
     }
 
     // 2. Server-side App-Managed NVIDIA AI or Demo Mode
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     try {
       const res = await fetch("/api/plan?stream=true", {
         method: "POST",
+        signal: controller.signal,
         headers: {
           "Content-Type": "application/json",
           Accept: "text/event-stream",
@@ -302,22 +295,7 @@ export function AgentTrioApp() {
             }));
           } else if (event.type === "complete") {
             receivedTerminalEvent = true;
-            setActivePlan(event.data);
-            setElapsedMs(event.data.elapsedMs ?? 0);
-            setSavedPlans((prev) => {
-              const next = [event.data, ...prev.filter((p) => p.id !== event.data.id)].slice(0, 12);
-              try {
-                localStorage.setItem(SAVED_PLANS_KEY, JSON.stringify(next));
-              } catch {
-                // Ignore
-              }
-              return next;
-            });
-            try {
-              localStorage.setItem(ACTIVE_PLAN_KEY, JSON.stringify(event.data));
-            } catch {
-              // Ignore
-            }
+            recordCompletedPlan(event.data);
           } else if (event.type === "error") {
             receivedTerminalEvent = true;
             setServerError({
@@ -337,7 +315,8 @@ export function AgentTrioApp() {
           canUseDemoFallback: true,
         });
       }
-    } catch {
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") return;
       setServerError({
         message: "Network error while communicating with Agent Trio server.",
         code: "NETWORK_ERROR",
@@ -355,11 +334,7 @@ export function AgentTrioApp() {
       const next = exists
         ? prev.map((p) => (p.id === activePlan.id ? activePlan : p))
         : [activePlan, ...prev];
-      try {
-        localStorage.setItem(SAVED_PLANS_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore
-      }
+      persistSavedPlans(next);
       return next;
     });
   };
@@ -377,22 +352,14 @@ export function AgentTrioApp() {
         round: plan.revisionRounds,
       },
     });
-    try {
-      localStorage.setItem(ACTIVE_PLAN_KEY, JSON.stringify(plan));
-    } catch {
-      // Ignore
-    }
+    persistActivePlan(plan);
     executionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const handleDeletePlan = (planId: string) => {
     setSavedPlans((prev) => {
       const next = prev.filter((p) => p.id !== planId);
-      try {
-        localStorage.setItem(SAVED_PLANS_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore
-      }
+      persistSavedPlans(next);
       return next;
     });
   };
@@ -402,37 +369,32 @@ export function AgentTrioApp() {
     setActivePlan(null);
     setAgents(INITIAL_AGENTS);
     setElapsedMs(0);
-    try {
-      localStorage.removeItem(SAVED_PLANS_KEY);
-      localStorage.removeItem(ACTIVE_PLAN_KEY);
-    } catch {
-      // Ignore
-    }
+    clearAllStoredPlans();
   };
 
   const isSaved = Boolean(activePlan && savedPlans.some((p) => p.id === activePlan.id));
 
   const ringCenter = activePlan
     ? {
-        title: (
-          activePlan.input.eventName ||
-          (activePlan.input.eventType === "Other / Custom" && activePlan.input.customEventType
-            ? activePlan.input.customEventType
-            : activePlan.input.eventType)
-        ).toUpperCase(),
-        budget: `${CURRENCIES[activePlan.input.currency].symbol}${activePlan.input.totalBudget.toLocaleString()} BUDGET`,
-        guests: `${activePlan.input.guestCount} GUESTS`,
-      }
+      title: (
+        activePlan.input.eventName ||
+        (activePlan.input.eventType === "Other / Custom" && activePlan.input.customEventType
+          ? activePlan.input.customEventType
+          : activePlan.input.eventType)
+      ).toUpperCase(),
+      budget: `${CURRENCIES[activePlan.input.currency].symbol}${activePlan.input.totalBudget.toLocaleString()} BUDGET`,
+      guests: `${activePlan.input.guestCount} GUESTS`,
+    }
     : undefined;
 
   const activeModeLabel =
     providerPref === "demo"
       ? "Demo Mode selected — deterministic local templates with zero external calls."
       : byokActive
-      ? `USING YOUR NVIDIA KEY (${byokModel}) — direct browser session only.`
-      : appAiConfigured
-      ? "Application-managed NVIDIA AI active — processed via Agent Trio server."
-      : "Demo Mode active (no server NVIDIA_API_KEY configured) — deterministic local planner.";
+        ? `USING YOUR NVIDIA KEY (${byokModel}) — direct browser session only.`
+        : appAiConfigured
+          ? "Application-managed NVIDIA AI active — processed via Agent Trio server."
+          : "Demo Mode active (no server NVIDIA_API_KEY configured) — deterministic local planner.";
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--ground)] text-[var(--ink)]">
@@ -514,9 +476,9 @@ export function AgentTrioApp() {
                           categories: prev.plan.budget.categories.map((c) =>
                             c.id === categoryId
                               ? {
-                                  ...c,
-                                  status: c.status === "Confirmed" ? "Estimated" : "Confirmed",
-                                }
+                                ...c,
+                                status: c.status === "Confirmed" ? "Estimated" : "Confirmed",
+                              }
                               : c
                           ),
                         },

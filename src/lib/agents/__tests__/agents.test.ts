@@ -5,7 +5,17 @@ import { auditBudget, auditSchedule, normalizeBudget, validateEventInput } from 
 import { repairSequentialSchedule } from "../hybrid";
 import { runAgentTrio, classifyOrchestratorError } from "../orchestrator";
 import { runAgentTrioBYOK } from "../byok";
-import { AIProviderError, sanitizeSecrets } from "../prompts";
+import { AIProviderError, callNvidiaChatJson, sanitizeSecrets } from "../prompts";
+import { executeThreeAgentWorkflow } from "../workflow";
+import { runMastermindDemo, runWorkhorseDemo, runDevilsAdvocateDemo } from "../demo";
+import {
+  clearAllStoredPlans,
+  loadActivePlan,
+  loadSavedPlans,
+  persistActivePlan,
+  persistSavedPlans,
+} from "../../storage";
+import { z } from "zod";
 
 const futureDate = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
 
@@ -276,6 +286,164 @@ describe("Security & BYOK error handling", () => {
       assert.equal(calledUrl, "https://integrate.api.nvidia.com/v1/chat/completions");
     } finally {
       globalThis.fetch = origFetch;
+    }
+  });
+
+  it("caps revision rounds at 2 even if Devil's Advocate keeps requesting revision", async () => {
+    let workhorseCalls = 0;
+    const input = {
+      eventType: "Workshop" as const,
+      eventDate: futureDate,
+      totalBudget: 25000,
+      currency: "INR" as const,
+      guestCount: 30,
+    };
+    const mm = runMastermindDemo(input);
+    const result = await executeThreeAgentWorkflow(input, {
+      mode: "demo",
+      runMastermind: async () => mm,
+      runWorkhorse: async (evt, m, rev) => {
+        workhorseCalls += 1;
+        return runWorkhorseDemo(evt, m, rev?.round ?? 1, rev?.instructions ?? []);
+      },
+      runDevilsAdvocate: async (evt, m, plan, round) => ({
+        ...runDevilsAdvocateDemo(evt, plan, round),
+        approvalStatus: "Needs revision",
+        revisionInstructions: ["Keep revising"],
+      }),
+    });
+    assert.equal(result.revisionRounds, 2);
+    assert.equal(workhorseCalls, 2);
+    assert.equal(result.review.approvalStatus, "Approved");
+  });
+
+  it("recovers from trailing-comma JSON and throws AUTH_ERROR on 401 without leaking key", async () => {
+    const origFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = (async () =>
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: '{"ok": true, "items": [1, 2,],}' } }],
+          }),
+          { status: 200 }
+        )) as typeof fetch;
+
+      const parsed = await callNvidiaChatJson({
+        apiKey: "nvapi-test-1234567890",
+        model: "nvidia/nemotron-3.5-lightning-30b-a3b",
+        systemPrompt: "sys",
+        userPrompt: "usr",
+        schema: z.object({ ok: z.boolean(), items: z.array(z.number()) }),
+      });
+      assert.equal(parsed.ok, true);
+      assert.deepEqual(parsed.items, [1, 2]);
+
+      globalThis.fetch = (async () =>
+        new Response("Invalid key nvapi-test-1234567890", { status: 401 })) as typeof fetch;
+
+      await assert.rejects(
+        () =>
+          callNvidiaChatJson({
+            apiKey: "nvapi-test-1234567890",
+            model: "nvidia/nemotron-3.5-lightning-30b-a3b",
+            systemPrompt: "sys",
+            userPrompt: "usr",
+            schema: z.object({ ok: z.boolean() }),
+          }),
+        (err: unknown) => {
+          assert.ok(err instanceof AIProviderError);
+          assert.equal(err.code, "AUTH_ERROR");
+          assert.equal(err.message.includes("1234567890"), false);
+          return true;
+        }
+      );
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+});
+
+describe("Saved plans localStorage helpers", () => {
+  it("persists, loads, handles corrupted JSON, and clears plans", () => {
+    const store = new Map<string, string>();
+    const origWindow = (globalThis as Record<string, unknown>).window;
+    const origStorage = (globalThis as Record<string, unknown>).localStorage;
+
+    (globalThis as Record<string, unknown>).window = {};
+    (globalThis as Record<string, unknown>).localStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => store.set(k, v),
+      removeItem: (k: string) => store.delete(k),
+    };
+
+    try {
+      const sample = {
+        id: "plan-1",
+        mode: "demo" as const,
+        createdAt: new Date().toISOString(),
+        input: {
+          eventType: "Meetup" as const,
+          eventDate: futureDate,
+          totalBudget: 12000,
+          currency: "INR" as const,
+          guestCount: 30,
+        },
+        mastermind: runMastermindDemo({
+          eventType: "Meetup",
+          eventDate: futureDate,
+          totalBudget: 12000,
+          currency: "INR",
+          guestCount: 30,
+        }),
+        plan: runWorkhorseDemo(
+          {
+            eventType: "Meetup",
+            eventDate: futureDate,
+            totalBudget: 12000,
+            currency: "INR",
+            guestCount: 30,
+          },
+          runMastermindDemo({
+            eventType: "Meetup",
+            eventDate: futureDate,
+            totalBudget: 12000,
+            currency: "INR",
+            guestCount: 30,
+          }),
+          2
+        ),
+        review: {
+          approvalStatus: "Approved" as const,
+          revisionRound: 2,
+          summary: "Approved",
+          checks: {
+            scheduleConsistent: true,
+            budgetCompliant: true,
+            checklistComplete: true,
+            assumptionsRealistic: true,
+          },
+          findings: [],
+          revisionInstructions: [],
+        },
+        revisionRounds: 2,
+        issuesIdentified: 0,
+        issuesResolved: 0,
+        timeline: [],
+      };
+
+      persistSavedPlans([sample]);
+      persistActivePlan(sample);
+      assert.equal(loadSavedPlans().length, 1);
+      assert.equal(loadActivePlan()?.id, "plan-1");
+
+      store.set("agent-trio-saved-plans-v1", "{bad-json");
+      assert.deepEqual(loadSavedPlans(), []);
+
+      clearAllStoredPlans();
+      assert.equal(loadActivePlan(), null);
+    } finally {
+      (globalThis as Record<string, unknown>).window = origWindow;
+      (globalThis as Record<string, unknown>).localStorage = origStorage;
     }
   });
 });
