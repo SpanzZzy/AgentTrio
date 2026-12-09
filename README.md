@@ -1,3 +1,5 @@
+<div align="center">
+
 # 🤖 Agent Trio
 
 ### Three minds. One plan. Nothing overlooked.
@@ -18,44 +20,51 @@ An AI-powered event planner where three specialised AI agents collaborate to pla
   <a href="https://zod.dev/"><img src="https://img.shields.io/badge/Zod-3E67B1?style=for-the-badge&logo=zod&logoColor=white" alt="Zod" /></a>
 </p>
 
+</div>
+
 ---
 
 ## 🗺️ Project Navigation
 
 | Section | Explore |
-|:---|:---|
+| :--- | :--- |
 | [🧠 How It Works](#-how-it-works) | Three-agent architecture |
 | [✨ Features](#-features) | Application capabilities |
+| [📸 Screenshots](#-screenshots) | Live UI previews (Dark, Light, Dashboard & Mobile) |
 | [🛠️ Tech Stack](#️-tech-stack) | Technologies and tools |
 | [⚡ Getting Started](#-getting-started) | Installation and setup |
 | [🔒 Privacy](#-privacy) | Data and API key handling |
 
 ## 🧠 How It Works
 
+## 🧠 How It Works
+
 Three specialised agents collaborate through a structured workflow.
 
 | Agent | Responsibility |
-|:---|:---|
-| 🧠 **Mastermind** | Analyses event requirements and creates a prioritised task plan. |
-| ⚙️ **Workhorse** | Generates schedules, budget allocations, and preparation checklists. |
-| 🔍 **Devil's Advocate** | Reviews the plan, identifies mistakes, and requests corrections. |
+| :--- | :--- |
+| **🧠 Mastermind** | Analyses event requirements and creates a prioritised task plan. |
+| **⚙️ Workhorse** | Generates schedules, budget allocations, and preparation checklists. |
+| **🔍 Devil's Advocate** | Reviews the plan, identifies mistakes, and requests corrections. |
 
 ### Agent Workflow
 
 ```mermaid
 flowchart TD
-    A([Event Details]) --> B["🧠 Mastermind"]
-    B --> C["Task Breakdown"]
-    C --> D["⚙️ Workhorse"]
-    D --> E["Schedule + Budget + Checklist"]
-    E --> F["🔍 Devil's Advocate"]
-    F --> G{Issues Found?}
-    G -->|Yes| H["Revise Plan"]
-    H --> D
-    G -->|No| I([✅ Final Event Plan])
+  A([Event Details]) --> B["🧠 Mastermind"]
+  B --> C["Task Breakdown"]
+  C --> D["⚙️ Workhorse"]
+  D --> E["Schedule + Budget + Checklist"]
+  E --> F["🔍 Devil's Advocate"]
+  F --> G{Issues Found?}
+  G -->|Yes| H["Revise Plan"]
+  H --> D
+  G -->|No| I([✅ Final Event Plan])
 ```
 
-**Plan → Execute → Review → Improve**
+*Plan → Execute → Review → Improve*
+
+---
 
 ## ✨ Features
 
@@ -65,10 +74,34 @@ flowchart TD
 - ✅ **Interactive Checklists:** Track tasks, priorities, deadlines, and progress.
 - 🔍 **Risk Analysis:** Identify scheduling conflicts, budget constraints, and missing arrangements.
 - ⚡ **Live Progress:** Follow agent activity through Server-Sent Events (SSE).
-- 🔄 **Demo Mode:** Five event-specific fallback JSON templates.
+- 🔄 **Demo Mode:** Event-specific fallback JSON templates when no API key is used.
 - 🔑 **NVIDIA AI & BYOK:** Application-managed AI or your own NVIDIA API key.
 - 🌗 **Dark & Light Themes:** Responsive themes with persistent preferences.
 - 💾 **Local Persistence:** Save plans in browser storage, with export and print support.
+
+---
+
+## 📸 Screenshots
+
+| Dark Mode Hero & Collaboration Ring | Light Mode Hero |
+| :---: | :---: |
+| ![Dark Mode Hero](screenshots/01-hero-dark.png) | ![Light Mode Hero](screenshots/02-hero-light.png) |
+
+| Event Plan Overview & Agent Status | Chronological Schedule |
+| :---: | :---: |
+| ![Dashboard Overview](screenshots/08-dashboard-overview.png) | ![Event Schedule](screenshots/09-dashboard-schedule.png) |
+
+| Budget Allocation & Donut Chart | Interactive Checklist & Review |
+| :---: | :---: |
+| ![Budget Breakdown](screenshots/10-dashboard-budget.png) | ![Checklist](screenshots/11-dashboard-checklist.png) |
+
+| Devil's Advocate Risk Review | Mobile Responsive View |
+| :---: | :---: |
+| ![Risk Review](screenshots/12-dashboard-review.png) | ![Mobile Hero](screenshots/17-mobile-hero.png) |
+
+*(Additional captures for modals, `/privacy`, `/terms`, and tablet view are stored in [`screenshots/`](screenshots/).)*
+
+---
 
 ## 🛠️ Tech Stack
 
@@ -82,7 +115,7 @@ flowchart TD
 </p>
 
 | Technology | Purpose |
-|:---|:---|
+| :--- | :--- |
 | [Next.js](https://nextjs.org/docs) | Application framework and API routes |
 | [TypeScript](https://www.typescriptlang.org/docs/) | Type-safe application logic |
 | [Tailwind CSS](https://tailwindcss.com/docs) | Responsive styling |
@@ -92,6 +125,8 @@ flowchart TD
 | [Server-Sent Events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events) | Real-time progress updates |
 | [localStorage](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage) | Local plan persistence |
 | [Vercel](https://vercel.com/docs) | Deployment |
+
+---
 
 ## ⚡ Getting Started
 
@@ -129,13 +164,13 @@ Start the development server:
 npm run dev
 ```
 
-Open **http://localhost:3000**
+Open [http://localhost:3000](http://localhost:3000)
 
 <details>
 <summary>📦 Available Commands</summary>
 
 | Command | Description |
-|:---|:---|
+| :--- | :--- |
 | `npm run dev` | Start development server |
 | `npm run build` | Create production build |
 | `npm run start` | Start production server |
@@ -144,7 +179,9 @@ Open **http://localhost:3000**
 
 </details>
 
-**No API key?** Demo Mode allows you to explore event planning using local fallback templates.
+No API key? Demo Mode allows you to explore event planning using local fallback templates.
+
+---
 
 ## 🔒 Privacy
 
