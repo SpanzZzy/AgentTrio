@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsc --strict --outDir .tmp-test --module commonjs --moduleResolution node --target es2022 --esModuleInterop --skipLibCheck src/lib/agents/__tests__/agents.test.ts && node --test .tmp-test/agents/__tests__/agents.test.js && rm -rf .tmp-test"
+    "test": "tsc --strict --resolveJsonModule --outDir .tmp-test --module commonjs --moduleResolution node --target es2022 --esModuleInterop --skipLibCheck src/lib/agents/__tests__/agents.test.ts && node --test .tmp-test/agents/__tests__/agents.test.js && rm -rf .tmp-test"
   },
   "dependencies": {
     "lucide-react": "^1.89.0",
